@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نور</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#3a2c1c,#14100b 60%);color:#f3e9d2;min-height:100vh;padding:16px 14px 110px}
+.card{background:linear-gradient(160deg,#16294d,#0b1830);border:1px solid #c9a24b66;border-radius:24px;padding:20px;box-shadow:0 18px 40px #0009}
+.hijri{font-size:26px;font-weight:800;color:#e8c877;text-align:center}
+.greg{text-align:center;color:#cfd8ea;margin-top:4px}
+.next{text-align:center;margin-top:14px;background:#ffffff14;border-radius:16px;padding:12px}
+.next b{color:#e8c877;font-size:20px}
+h2{color:#e8c877;margin:22px 4px 10px;font-size:19px}
+.row{display:flex;justify-content:space-between;padding:14px 16px;margin-bottom:8px;border-radius:16px;background:#101f3d;border:1px solid #ffffff14;font-size:17px}
+.row.on{background:linear-gradient(90deg,#c9a24b,#e8c877);color:#231a05;font-weight:800}
+nav{position:fixed;bottom:12px;right:12px;left:12px;display:flex;justify-content:space-around;background:#0b1830ee;border:1px solid #c9a24b66;border-radius:22px;padding:10px 4px}
+nav button{background:none;border:0;color:#cfd8ea;font-size:13px;cursor:pointer}
+nav span{display:block;font-size:24px;margin-bottom:2px}
+nav .act{color:#e8c877;font-weight:800}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="hijri" id="hijri">...</div>
+  <div class="greg" id="greg">...</div>
+  <div class="next" id="next">جاري تحديد الموقع وحساب المواعيد...</div>
+</div>
+<h2>مواعيد صلاة اليوم</h2>
+<div id="times"></div>
+<nav>
+  <button class="act"><span>🏠</span>الرئيسية</button>
+  <button onclick="alert('قريبًا: المصحف')"><span>📖</span>سورة</button>
+  <button onclick="alert('قريبًا: الحفظ')"><span>🔖</span>حفظ</button>
+  <button onclick="alert('قريبًا: السبحة')"><span>📿</span>سبحة</button>
+  <button onclick="alert('قريبًا: التقويم')"><span>🗓️</span>تقويم</button>
+  <button onclick="alert('قريبًا: المكتبة')"><span>📚</span>مكتبة</button>
+</nav>
+<script>
+const now=new Date();
+hijri.textContent=new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+greg.textContent=new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric'}).format(now)+' م';
+const D=Math.PI/180,fix=a=>((a%24)+24)%24;
+function pray(lat,lng,date){
+  const jd=date/864e5+2440587.5-lng/360, d=jd-2451545;
+  const g=fix((357.529+0.98560028*d)%360), q=fix((280.459+0.98564736*d)%360);
+  const L=(q+1.915*Math.sin(g*D)+0.02*Math.sin(2*g*D))%360;
+  const e=23.439-0.00000036*d;
+  const RA=fix(Math.atan2(Math.cos(e*D)*Math.sin(L*D),Math.cos(L*D))/D/15);
+  const decl=Math.asin(Math.sin(e*D)*Math.sin(L*D))/D;
+  const noon=fix(12-((q/15)-RA));
+  const hourAngle=(alt,dir)=>{const c=(Math.sin(alt*D)-Math.sin(lat*D)*Math.sin(decl*D))/(Math.cos(lat*D)*Math.cos(decl*D));return noon+dir*Math.acos(Math.max(-1,Math.min(1,c)))/D/15};
+  const asrAlt=Math.atan(1/(1+Math.tan(Math.abs(lat-decl)*D)))/D;
+  const tz=-date.getTimezoneOffset()/60-lng/15;
+  const t={الفجر:hourAngle(-19.5,-1),الشروق:hourAngle(-0.833,-1),الظهر:noon,العصر:hourAngle(asrAlt,1),المغرب:hourAngle(-0.833,1),العشاء:hourAngle(-17.5,1)};
+  for(const k in t)t[k]=fix(t[k]+tz);
+  return t;
+}
+function fmt(h){let H=Math.floor(h),m=Math.round((h-H)*60);if(m===60){H++;m=0}const s=H<12?'ص':'م';return ((H+11)%12+1)+':'+String(m).padStart(2,'0')+' '+s}
+function show(lat,lng){
+  const t=pray(lat,lng,new Date()),cur=now.getHours()+now.getMinutes()/60;
+  let nextName=null,nextH=null;
+  for(const [n,h] of Object.entries(t))if(n!=='الشروق'&&h>cur&&nextName===null){nextName=n;nextH=h}
+  if(!nextName){nextName='الفجر';nextH=t.الفجر+24}
+  const diff=nextH-cur,hh=Math.floor(diff),mm=Math.floor((diff-hh)*60);
+  next.innerHTML='الصلاة الجاية <b>'+nextName+' '+fmt(nextH%24)+'</b><br>باقي '+hh+' ساعة و '+mm+' دقيقة';
+  times.innerHTML=Object.entries(t).map(([n,h])=>'<div class="row'+(n===nextName?' on':'')+'"><span>'+n+'</span><span>'+fmt(h)+'</span></div>').join('');
+}
+navigator.geolocation.getCurrentPosition(p=>show(p.coords.latitude,p.coords.longitude),()=>show(30.0444,31.2357));
+</script>
+</body>
+</html>
+الصقه في ملف `index.html` في الريبو الجديد، وقولي لما تخلص عشان نفعّل اللينك.
