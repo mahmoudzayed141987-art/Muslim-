@@ -2,72 +2,40 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نور</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مسلم</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui,sans-serif}
-body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#3a2c1c,#14100b 60%);color:#f3e9d2;min-height:100vh;padding:16px 14px 110px}
-.card{background:linear-gradient(160deg,#16294d,#0b1830);border:1px solid #c9a24b66;border-radius:24px;padding:20px;box-shadow:0 18px 40px #0009}
-.hijri{font-size:26px;font-weight:800;color:#e8c877;text-align:center}
-.greg{text-align:center;color:#cfd8ea;margin-top:4px}
-.next{text-align:center;margin-top:14px;background:#ffffff14;border-radius:16px;padding:12px}
-.next b{color:#e8c877;font-size:20px}
-h2{color:#e8c877;margin:22px 4px 10px;font-size:19px}
-.row{display:flex;justify-content:space-between;padding:14px 16px;margin-bottom:8px;border-radius:16px;background:#101f3d;border:1px solid #ffffff14;font-size:17px}
-.row.on{background:linear-gradient(90deg,#c9a24b,#e8c877);color:#231a05;font-weight:800}
-nav{position:fixed;bottom:12px;right:12px;left:12px;display:flex;justify-content:space-around;background:#0b1830ee;border:1px solid #c9a24b66;border-radius:22px;padding:10px 4px}
-nav button{background:none;border:0;color:#cfd8ea;font-size:13px;cursor:pointer}
-nav span{display:block;font-size:24px;margin-bottom:2px}
-nav .act{color:#e8c877;font-weight:800}
-</style>
-</head>
-<body>
-<div class="card">
-  <div class="hijri" id="hijri">...</div>
-  <div class="greg" id="greg">...</div>
-  <div class="next" id="next">جاري تحديد الموقع وحساب المواعيد...</div>
-</div>
-<h2>مواعيد صلاة اليوم</h2>
-<div id="times"></div>
-<nav>
-  <button class="act"><span>🏠</span>الرئيسية</button>
-  <button onclick="alert('قريبًا: المصحف')"><span>📖</span>سورة</button>
-  <button onclick="alert('قريبًا: الحفظ')"><span>🔖</span>حفظ</button>
-  <button onclick="alert('قريبًا: السبحة')"><span>📿</span>سبحة</button>
-  <button onclick="alert('قريبًا: التقويم')"><span>🗓️</span>تقويم</button>
-  <button onclick="alert('قريبًا: المكتبة')"><span>📚</span>مكتبة</button>
-</nav>
-<script>
-const now=new Date();
-hijri.textContent=new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
-greg.textContent=new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric'}).format(now)+' م';
-const D=Math.PI/180,fix=a=>((a%24)+24)%24;
-function pray(lat,lng,date){
-  const jd=date/864e5+2440587.5-lng/360, d=jd-2451545;
-  const g=fix((357.529+0.98560028*d)%360), q=fix((280.459+0.98564736*d)%360);
-  const L=(q+1.915*Math.sin(g*D)+0.02*Math.sin(2*g*D))%360;
-  const e=23.439-0.00000036*d;
-  const RA=fix(Math.atan2(Math.cos(e*D)*Math.sin(L*D),Math.cos(L*D))/D/15);
-  const decl=Math.asin(Math.sin(e*D)*Math.sin(L*D))/D;
-  const noon=fix(12-((q/15)-RA));
-  const hourAngle=(alt,dir)=>{const c=(Math.sin(alt*D)-Math.sin(lat*D)*Math.sin(decl*D))/(Math.cos(lat*D)*Math.cos(decl*D));return noon+dir*Math.acos(Math.max(-1,Math.min(1,c)))/D/15};
-  const asrAlt=Math.atan(1/(1+Math.tan(Math.abs(lat-decl)*D)))/D;
-  const tz=-date.getTimezoneOffset()/60-lng/15;
-  const t={الفجر:hourAngle(-19.5,-1),الشروق:hourAngle(-0.833,-1),الظهر:noon,العصر:hourAngle(asrAlt,1),المغرب:hourAngle(-0.833,1),العشاء:hourAngle(-17.5,1)};
-  for(const k in t)t[k]=fix(t[k]+tz);
-  return t;
-}
-function fmt(h){let H=Math.floor(h),m=Math.round((h-H)*60);if(m===60){H++;m=0}const s=H<12?'ص':'م';return ((H+11)%12+1)+':'+String(m).padStart(2,'0')+' '+s}
-function show(lat,lng){
-  const t=pray(lat,lng,new Date()),cur=now.getHours()+now.getMinutes()/60;
-  let nextName=null,nextH=null;
-  for(const [n,h] of Object.entries(t))if(n!=='الشروق'&&h>cur&&nextName===null){nextName=n;nextH=h}
-  if(!nextName){nextName='الفجر';nextH=t.الفجر+24}
-  const diff=nextH-cur,hh=Math.floor(diff),mm=Math.floor((diff-hh)*60);
-  next.innerHTML='الصلاة الجاية <b>'+nextName+' '+fmt(nextH%24)+'</b><br>باقي '+hh+' ساعة و '+mm+' دقيقة';
-  times.innerHTML=Object.entries(t).map(([n,h])=>'<div class="row'+(n===nextName?' on':'')+'"><span>'+n+'</span><span>'+fmt(h)+'</span></div>').join('');
-}
-navigator.geolocation.getCurrentPosition(p=>show(p.coords.latitude,p.coords.longitude),()=>show(30.0444,31.2357));
-</script>
-</body>
-</html>
+*{box-sizing:border-box;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(120% 70% at 85% 0%,#1d3a6e,#081630 55%,#050f24);color:#fff;padding:14px 14px 10px;display:flex;flex-direction:column;gap:9px}
+.view{display:none;flex:1;flex-direction:column;gap:9px;min-height:0}
+.view.on{display:flex}
+.top{display:flex;justify-content:space-between;align-items:center}
+.hello small{color:#e8c877}.hello b{display:block;font-size:24px}
+.ic{width:44px;height:44px;border:1.5px solid #c9a24b;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#0d2147}
+.date{background:linear-gradient(135deg,#16305e,#0a1c3d);border:1.5px solid #c9a24b;border-radius:22px;padding:13px 16px;position:relative;overflow:hidden}
+.date:after{content:"🌙";position:absolute;left:6px;bottom:-16px;font-size:72px}
+.tag{display:inline-block;border:1px solid #c9a24b;color:#e8c877;border-radius:20px;padding:3px 12px;font-size:13px}
+.hijri{font-size:clamp(21px,6.2vw,29px);font-weight:800;color:#e8c877;margin:7px 0 3px}
+.greg{color:#dbe4f5;border-top:1px solid #c9a24b55;padding-top:6px}
+.next{font-size:14px;margin-top:5px}.next b{color:#e8c877}
+h2{margin:0 2px;font-size:19px}
+.times{flex:1;display:grid;grid-template-rows:repeat(6,1fr);gap:6px;min-height:0}
+.row{display:flex;align-items:center;gap:11px;background:linear-gradient(90deg,#122a55,#0b1e40);border:1px solid #c9a24b44;border-radius:15px;padding:0 13px;font-size:17px}
+.pi{width:38px;height:38px;flex:none;border:1.5px solid #c9a24b;border-radius:50%;display:grid;place-items:center}
+.nm{flex:1;font-weight:700}.tm{color:#e8c877;font-weight:800;font-size:20px}
+.row.on{border-color:#e8c877;box-shadow:0 0 14px #c9a24b88}
+.badge{background:#c9a24b;color:#231a05;font-size:12px;font-weight:800;border-radius:12px;padding:2px 9px}
+nav{background:linear-gradient(#f7e3bd,#eed3a3);border-radius:22px;display:flex;justify-content:space-around;padding:8px 2px 6px;flex:none}
+nav button{background:none;border:0;color:#122a55;font-size:13px;font-weight:700}
+nav span{display:block;font-size:26px}
+.big{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#count{width:210px;height:210px;border-radius:50%;border:3px solid #c9a24b;background:radial-gradient(#16305e,#0a1c3d);color:#e8c877;font-size:58px;font-weight:800}
+.btn{background:#c9a24b;color:#231a05;border:0;border-radius:16px;padding:12px 26px;font-size:17px;font-weight:800}
+select{background:#122a55;color:#fff;border:1px solid #c9a24b;border-radius:14px;padding:11px;font-size:17px}
+.calHead{display:flex;justify-content:space-between;align-items:center}
+.calHead button{background:#122a55;color:#e8c877;border:1px solid #c9a24b;border-radius:12px;width:42px;height:42px;font-size:20px}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.day{background:#0e2450;border:1px solid #c9a24b33;border-radius:12px;padding:6px 2px;text-align:center;cursor:pointer}
+.day b{display:block;font-size:16px}.day small{color:#e8c877;font-size:11px}
+.day.today{border-color:#e8c877}.day.sel{background:#c9a24b;color:#231a05}.
