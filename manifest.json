@@ -1,14 +1,11 @@
 {
   "name": "مسلم",
   "short_name": "مسلم",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./index.html",
   "display": "standalone",
-  "dir": "rtl",
-  "lang": "ar",
   "background_color": "#050f24",
   "theme_color": "#050f24",
   "icons": [
-    { "src": "icon.png", "sizes": "1024x1024", "type": "image/png" }
+    { "src": "IMG-20270101-WA0013.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
