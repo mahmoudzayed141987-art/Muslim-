@@ -1,6 +1,6 @@
-const CACHE = 'muslim-v1';
+const CACHE = 'muslim-v2';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.json', './icon.png'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.json', './IMG-20270101-WA0013.png'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
