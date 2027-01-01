@@ -71,7 +71,48 @@ select{background:#122a55;color:#fff;border:1px solid #c9a24b;border-radius:14px
 <div id="mBody">جاري التحميل...</div></section>
 
 <section class="view" id="v-tasbeeh"><h2>📿 السبحة</h2><div class="big">
-<select><option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الله</
+<select><option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الل</option><option>أستغفر الله</option></select>
+<button id="count">0</button><div id="goal"></div>
+<button class="btn" onclick="resetCount()">تصفير</button></div></section>
+
+<section class="view" id="v-cal">
+<div class="calHead"><button onclick="moveMonth(-1)">›</button><h2 id="calTitle"></h2><button onclick="moveMonth(1)">‹</button></div>
+<div id="grid"></div><h2 id="selTitle">اختر يوم</h2><div id="dayTimes"></div></section>
+  <section class="view" id="v-lib"><h2>📚 المكتبة</h2><div class="lib">
+<a href="https://shamela.ws">المكتبة الشاملة<small>كتب التفسير والحديث والفقه</small></a>
+<a href="https://www.islamweb.net/ar/library/">مكتبة إسلام ويب<small>كتب وفتاوى</small></a>
+<a href="https://sunnah.com">Sunnah.com<small>كتب الحديث</small></a>
+<a href="https://www.alukah.net/library/">مكتبة الألوكة<small>كتب ورسائل علمية</small></a>
+</div></section>
+
+<nav>
+<button onclick="go('home')"><span>🏠</span>الرئيسية</button>
+<button onclick="go('mushaf')"><span>📖</span>المصحف</button>
+<button onclick="go('tasbeeh')"><span>📿</span>سبحة</button>
+<button onclick="go('cal')"><span>🗓️</span>تقويم</button>
+<button onclick="go('lib')"><span>📚</span>مكتبة</button>
+</nav>
+  <div id="mMenu">
+<div id="mMenuAyah"></div>
+<div class="mGrid">
+<button class="mOpt" onclick="mAction('play')">▶️<br>تشغيل</button>
+<button class="mOpt" onclick="mAction('tafsir')">📚<br>التفسير</button>
+<button class="mOpt" onclick="mAction('note')">✍️<br>ملاحظة</button>
+<button class="mOpt" onclick="mAction('voice')">🎙️<br>صوتية</button>
+<button class="mOpt" onclick="mAction('hl')">🖍️<br>تظليل</button>
+<button class="mOpt" onclick="mAction('copy')">📋<br>نسخ</button>
+</div>
+<div id="mTafsir"></div>
+<button class="btn" style="width:100%;margin-top:14px" onclick="mMenu.style.display='none'">إغلاق</button>
+  </div>
+  <div id="mBar">
+<button class="mCtl" onclick="playAyah(mIdx-1)">⏮️</button>
+<button class="mCtl" id="mToggle" onclick="togglePlay()">⏸️</button>
+<button class="mCtl" onclick="playAyah(mIdx+1)">⏭️</button>
+<button class="mCtl" id="mSpeed" style="font-size:15px" onclick="cycleSpeed()">1x</button>
+<button class="mCtl" id="mRepeat" style="opacity:.4" onclick="toggleRepeat()">🔁</button>
+<button class="mCtl" onclick="mSettings()">⚙️</button>
+  </div>
   <script>
 let LAT=30.0444,LNG=31.2357;const now=new Date();
 const names={Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
@@ -96,8 +137,28 @@ c.putImageData(d,0,0);};
 img.src='https://upload.wikimedia.org/wikipedia/commons/e/e1/FullMoon2010.jpg';
 })();
 function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));document.getElementById('v-'+v).classList.add('on');if(v=='cal')drawCal();if(v=='mushaf'&&!mLoaded)loadSurahs()}
-function fmt(t){let a=t.split(':').map(Number);return ((a[0]+11)%12+1)+':'+String(a[1]).padStart(2,'0')+'
-  let calDate=new Date(now.getFullYear(),now.getMonth(),1);
+function fmt(t){let a=t.split(':').map(Number);return ((a[0]+11)%12+1)+':'+String(a[1]).padStart(2,'0')+' '+(a[0]<12?'ص':'م')}
+async function timings(d){
+let s=String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();
+let r=await fetch('https://api.aladhan.com/v1/timings/'+s+'?latitude='+LAT+'&longitude='+LNG+'&method=5');
+return (await r.json()).data.timings}
+  async function loadToday(){try{
+let t=await timings(now),cur=now.getHours()*60+now.getMinutes(),nn='Fajr';
+for(let k in names){let a=t[k].split(':').map(Number);if(k!='Sunrise'&&a[0]*60+a[1]>cur){nn=k;break}}
+let a=t[nn].split(':').map(Number),diff=a[0]*60+a[1]-cur;if(diff<0)diff+=1440;
+next.innerHTML='القادمة <b>'+names[nn]+' '+fmt(t[nn])+'</b> · باقي '+Math.floor(diff/60)+' س و '+diff%60+' د';
+times.innerHTML=Object.keys(names).map(k=>'<div class="row'+(k==nn?' on':'')+'"><span class="pi">'+icons[k]+'</span><span class="nm">'+names[k]+'</span>'+(k==nn?'<span class="badge">القادمة</span>':'')+'<span class="tm">'+fmt(t[k])+'</span></div>').join('');
+}catch(e){next.textContent='مش قادر أجيب المواعيد'}}
+   navigator.geolocation.getCurrentPosition(async p=>{
+LAT=p.coords.latitude;LNG=p.coords.longitude;
+try{let r=await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+LAT+'&longitude='+LNG+'&localityLanguage=ar');
+let j=await r.json();city.textContent='📍 '+(j.city||j.locality||'موقعك')}catch(e){city.textContent='📍 موقعك الحالي'}
+loadToday()},()=>{city.textContent='📍 القاهرة';loadToday()});
+let c=+localStorage.getItem('tasbeeh')||0;
+function drawCount(){count.textContent=c;goal.textContent='من 1000 · باقي '+(1000-c)}
+count.onclick=()=>{if(c<1000)c++;localStorage.setItem('tasbeeh',c);drawCount();navigator.vibrate&&navigator.vibrate(25)};
+function resetCount(){c=0;localStorage.setItem('tasbeeh',0);drawCount()}drawCount();
+    let calDate=new Date(now.getFullYear(),now.getMonth(),1);
 function moveMonth(n){calDate.setMonth(calDate.getMonth()+n);drawCal()}
 function drawCal(){
 let y=calDate.getFullYear(),mo=calDate.getMonth();
