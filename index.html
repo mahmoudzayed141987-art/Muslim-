@@ -3,6 +3,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مسلم</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050f24">
 <style>
 *{box-sizing:border-box;font-family:system-ui}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -32,4 +34,77 @@ select{background:#122a55;color:#fff;border:1px solid #c9a24b;border-radius:14px
 #grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;gap:4px}
 .day{background:#0e2450;border:1px solid #c9a24b33;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;overflow:hidden}
 .day b{font-size:14px}.day small{color:#e8c877;font-size:9px;white-space:nowrap}
-.day.today{border-color:#e8c877}.day.sel{background:#
+.day.today{border-color:#e8c877}.day.sel{background:#c9a24b;color:#231a05}.day.sel small{color:#231a05}
+.day.empty{background:none;border:0}.day.empty small{color:#cfd8ea;font-size:10px}
+#selTitle{font-size:15px;white-space:nowrap;overflow:hidden}
+#dayTimes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#dayTimes div{background:#0e2450;border:1px solid #c9a24b44;border-radius:12px;padding:5px;text-align:center;font-size:14px}
+#dayTimes b{color:#e8c877;display:block;font-size:16px}
+.lib{display:flex;flex-direction:column;gap:9px;overflow:auto}
+.lib a{background:#0e2450;border:1px solid #c9a24b55;border-radius:17px;padding:16px;color:#fff;text-decoration:none;font-size:18px;font-weight:700}
+.lib small{display:block;color:#cfd8ea;font-weight:400}
+</style></head><body>
+<section class="view on" id="v-home">
+<div class="top"><div class="hello"><small>🌙 السلام عليكم</small><b>يومك مبارك</b></div><div class="ic">🔔</div></div>
+<div class="date"><span class="tag" id="city">📍 جاري تحديد موقعك...</span>
+<div class="hijri" id="hijri">...</div><div class="greg" id="greg">...</div>
+<div class="next" id="next">جاري جلب المواعيد...</div></div>
+<h2>🌙 مواعيد صلاة اليوم</h2><div class="times" id="times"></div></section>
+
+<section class="view" id="v-tasbeeh"><h2>📿 السبحة</h2><div class="big">
+<select><option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الله</option><option>أستغفر الله</option></select>
+<button id="count">0</button><div id="goal"></div>
+<button class="btn" onclick="resetCount()">تصفير</button></div></section>
+
+<section class="view" id="v-cal">
+<div class="calHead"><button onclick="moveMonth(-1)">›</button><h2 id="calTitle"></h2><button onclick="moveMonth(1)">‹</button></div>
+<div id="grid"></div><h2 id="selTitle">اختر يوم</h2><div id="dayTimes"></div></section>
+
+<section class="view" id="v-lib"><h2>📚 المكتبة</h2><div class="lib">
+<a href="https://shamela.ws">المكتبة الشاملة<small>كتب التفسير والحديث والفقه</small></a>
+<a href="https://www.islamweb.net/ar/library/">مكتبة إسلام ويب<small>كتب وفتاوى</small></a>
+<a href="https://sunnah.com">Sunnah.com<small>كتب الحديث</small></a>
+<a href="https://quran.com">Quran.com<small>المصحف والتفسير</small></a>
+<a href="https://www.alukah.net/library/">مكتبة الألوكة<small>كتب ورسائل علمية</small></a>
+</div></section>
+
+<nav>
+<button onclick="go('home')"><span>🏠</span>الرئيسية</button>
+<button onclick="location.href='https://mahmoudzayed141987-art.github.io/Mushaf/'"><span>📖</span>سورة</button>
+<button onclick="go('tasbeeh')"><span>📿</span>سبحة</button>
+<button onclick="go('cal')"><span>🗓️</span>تقويم</button>
+<button onclick="go('lib')"><span>📚</span>مكتبة</button>
+</nav>
+<script>
+let LAT=30.0444,LNG=31.2357;const now=new Date();
+const names={Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
+const icons={Fajr:'🌙',Sunrise:'🌅',Dhuhr:'☀️',Asr:'🌤️',Maghrib:'🌇',Isha:'🌙'};
+hijri.textContent=new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+greg.textContent='📅 '+new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric'}).format(now)+' م';
+function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));document.getElementById('v-'+v).classList.add('on');if(v=='cal')drawCal()}
+function fmt(t){let a=t.split(':').map(Number);return ((a[0]+11)%12+1)+':'+String(a[1]).padStart(2,'0')+' '+(a[0]<12?'ص':'م')}
+async function timings(d){
+let s=String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear();
+let r=await fetch('https://api.aladhan.com/v1/timings/'+s+'?latitude='+LAT+'&longitude='+LNG+'&method=5');
+return (await r.json()).data.timings}
+async function loadToday(){try{
+let t=await timings(now),cur=now.getHours()*60+now.getMinutes(),nn='Fajr';
+for(let k in names){let a=t[k].split(':').map(Number);if(k!='Sunrise'&&a[0]*60+a[1]>cur){nn=k;break}}
+let a=t[nn].split(':').map(Number),diff=a[0]*60+a[1]-cur;if(diff<0)diff+=1440;
+next.innerHTML='القادمة <b>'+names[nn]+' '+fmt(t[nn])+'</b> · باقي '+Math.floor(diff/60)+' س و '+diff%60+' د';
+times.innerHTML=Object.keys(names).map(k=>'<div class="row'+(k==nn?' on':'')+'"><span class="pi">'+icons[k]+'</span><span class="nm">'+names[k]+'</span>'+(k==nn?'<span class="badge">القادمة</span>':'')+'<span class="tm">'+fmt(t[k])+'</span></div>').join('');
+}catch(e){next.textContent='مش قادر أجيب المواعيد'}}
+navigator.geolocation.getCurrentPosition(async p=>{
+LAT=p.coords.latitude;LNG=p.coords.longitude;
+try{let r=await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+LAT+'&longitude='+LNG+'&localityLanguage=ar');
+let j=await r.json();city.textContent='📍 '+(j.city||j.locality||'موقعك')}catch(e){city.textContent='📍 موقعك الحالي'}
+loadToday()},()=>{city.textContent='📍 القاهرة';loadToday()});
+let c=+localStorage.getItem('tasbeeh')||0;
+function drawCount(){count.textContent=c;goal.textContent='من 1000 · باقي '+(1000-c)}
+count.onclick=()=>{if(c<1000)c++;localStorage.setItem('tasbeeh',c);drawCount();navigator.vibrate&&navigator.vibrate(25)};
+function resetCount(){c=0;localStorage.setItem('tasbeeh',0);drawCount()}drawCount();
+let calDate=new Date(now.getFullYear(),now.getMonth(),1);
+function moveMonth(n){calDate.setMonth(calDate.getMonth()+n);drawCal()}
+function drawCal(){
+let y=calDate.getFullYear(),mo=calDate.getMonth();
+calTitle.textContent=new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric'}).format
