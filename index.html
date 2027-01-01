@@ -108,3 +108,22 @@ function moveMonth(n){calDate.setMonth(calDate.getMonth()+n);drawCal()}
 function drawCal(){
 let y=calDate.getFullYear(),mo=calDate.getMonth();
 calTitle.textContent=new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric'}).format
+  let first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate();
+let h=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map(d=>'<div class="day empty"><small>'+d+'</small></div>').join('');
+h+='<div class="day empty"></div>'.repeat(first);
+for(let d=1;d<=days;d++){let dt=new Date(y,mo,d);
+let hj=new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'short'}).format(dt);
+h+='<div class="day'+(dt.toDateString()==now.toDateString()?' today':'')+'" onclick="pickDay(this,'+y+','+mo+','+d+')"><b>'+d+'</b><small>'+hj+'</small></div>'}
+grid.innerHTML=h}
+async function pickDay(el,y,mo,d){
+document.querySelectorAll('.day').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+let dt=new Date(y,mo,d);
+selTitle.textContent=new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long'}).format(dt)+' · '+new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(dt);
+dayTimes.innerHTML='<div>جاري التحميل...</div>';
+try{let t=await timings(dt);dayTimes.innerHTML=Object.keys(names).map(k=>'<div>'+names[k]+'<b>'+fmt(t[k])+'</b></div>').join('')}
+catch(e){dayTimes.innerHTML='<div>مش قادر أجيب المواعيد</div>'}}
+</script>
+<script>
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body></html>
